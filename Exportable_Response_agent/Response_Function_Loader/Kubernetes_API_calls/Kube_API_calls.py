@@ -87,6 +87,15 @@ def patch_network_policy(vi, name, body, namespace="default"):  # Modifies an ex
         body=body
     )  # Updates the specified NetworkPolicy using the provided patch body
 
+def patch_namespaced_deployment(vi, name, body, namespace="default"):  # Modifies an existing Deployment
+
+    return safe_api_call(
+        vi.patch_namespaced_deployment,
+        name=name,
+        namespace=namespace,
+        body=body
+    )  # Updates the specified Deployment using the provided patch body
+
 def list_events(vi, namespace="default"): #List events in a specific namespace
     
     return safe_api_call(vi.list_namespaced_event, namespace=namespace, watch=False) #Retrieves a list of all events in the specified namespace and returns the result of the listing operation

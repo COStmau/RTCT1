@@ -1,5 +1,9 @@
 
 # Response_Orchastrator_Beta.py
+from Exportable_Response_agent.Response_Orchastrator_calling_fuctions.Issue_Storage import (
+    save_current_issues,
+    load_current_issues
+)
 
 from datetime import datetime
 import time
@@ -33,6 +37,8 @@ from Exportable_Response_agent.Response_Function_Loader.Function_Loader import l
 
 from Exportable_Response_agent.Execute_Validate_Escalate_Deescalate_Functions.Execute_Validate_Escalate_Deescalate import execute_validate_escalate_descalate
 
+from Exportable_Response_agent.Logging_Config import response_logger
+
 def start_api():
     api_thread = threading.Thread(
         target=uvicorn.run,
@@ -48,7 +54,9 @@ def start_api():
 
 
 def main():
+    
 
+    
     # Initialize Kubernetes
     api_client, apis = initialize_kubernetes()
 
@@ -75,14 +83,49 @@ def main():
     )
 
 
-    issues = {}
+        # Restore previously saved issues
+    issues, error = load_current_issues()
+
+    if error is not None:
+        response_logger.error(
+            "Unable to restore saved issues: %s", error
+        )
+        raise RuntimeError(error)
+
+    # Restore active rules associated with saved issues
     Active_rules = {}
+
+    for ID, issue in issues.items():
+
+        rule_id = issue["Rule_ID"]
+
+        rule = next(
+            (
+                rule for rule in Rule_selector.rules
+                if rule["rule_id"] == rule_id
+            ),
+            None
+        )
+
+        if rule is None:
+            issue["Error_Paused"] = True
+            issue["Last_Error"] = "Saved rule could not be found"
+
+            response_logger.error(
+                "Could not restore rule %s for issue %s",
+                rule_id,
+                ID
+            )
+
+            continue
+
+        Active_rules[rule_id] = rule
 
     # Start FastAPI
     start_api()
 
-    print("Up2 Orchestrator running...")
-    i = 0
+    #print("Up2 Orchestrator running...")
+
     while True:
 
         current_time = datetime.now()
@@ -98,16 +141,14 @@ def main():
             Rule_selector,
             current_time
         )
-
-        
-
     
         # 3. Process manual requests
         issues = process_manual_requests(manual_requests, issues, current_time)
 
         # 4. Execute and validate active responses
         for ID, issue in list(issues.items()):
-                        
+            if issue.get("Error_Paused", False):
+                continue
             result, error, updated_issue = execute_validate_escalate_descalate(
                 issue,
                 Actions,
@@ -121,19 +162,25 @@ def main():
             )
 
             if error is not None:
-                print(f"Issue {ID} error: {error}", flush=True)
+                updated_issue["Error_Paused"] = True
+                updated_issue["Last_Error"] = str(error)
+                updated_issue["Last_Error_Time"] = current_time
+
+                response_logger.error("Issue %s failed: %s", ID, error)
+
 
             issues[ID] = updated_issue
 
             if updated_issue.get("Retired") is True:
                 del issues[ID]
 
-            i +=1
-            if i % 30 == 0:
-                print("issues: ", issues)
 
-                print("Active_rules: ", Active_rules)
 
+        # Save current issue state
+        success, error = save_current_issues(issues)
+
+        if error is not None:
+            raise RuntimeError(error)
 
         time.sleep(1)
 

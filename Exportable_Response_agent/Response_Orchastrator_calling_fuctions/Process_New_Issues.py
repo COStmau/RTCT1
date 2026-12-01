@@ -1,6 +1,10 @@
 
 #issues, Active_rules = process_new_issues(incoming_issues, issues, Active_rules, Rule_selector, current_time)
 
+
+from Exportable_Response_agent.Logging_Config import response_logger
+
+
 def process_new_issues(incoming_issues, issues, Active_rules, Rule_selector, current_time):
     """
     Processes incoming issues by either creating new issues
@@ -14,7 +18,7 @@ def process_new_issues(incoming_issues, issues, Active_rules, Rule_selector, cur
     for new_issue in incoming_issues:
 
         ID = new_issue["Issue_ID"]
-        print("New Issue ID: ", ID)
+
         if ID not in issues:
             # Create a new issue and select its response rule
             new_entry, Active_rules = create_issue(
@@ -100,13 +104,17 @@ def create_issue(issue, Rule_selector,rules, timestamp=None):
         "Manual_Request_Time": None,
         "Execution_Result": {},
         "Number_of_tiers_to_deescalate": 0,
-        "Retire_Issue": False
+        "Retire_Issue": False,
+        "Error_Paused": False,
+        "Last_Error": None,
+        "Last_Error_Time": None,
     }
-
+    response_logger.info(f"New issue added | Issue ID: {new_issue['Issue_ID']} | Severity: {new_issue['Current_Severity']} | Type: {new_issue['Issue_type']} | Rule: {new_issue['Rule_ID']}")
     return new_issue, rules
 
 def update_issue(existing_issue, new_issue, timestamp=None):
 
+    
     # Only record severity if it has changed
     if new_issue["Current_Severity"] != existing_issue["Current_Severity"]:
         existing_issue["Past_Severity"].append(
@@ -120,7 +128,7 @@ def update_issue(existing_issue, new_issue, timestamp=None):
 
     existing_issue["Number_of_Detections"] += 1
     existing_issue["Last_Detection_Timestamp"] = timestamp
-
+    response_logger.info(f"Issue updated | Issue ID: {existing_issue['Issue_ID']} | Severity: {existing_issue['Current_Severity']} | Type: {existing_issue['Issue_type']} | Rule: {existing_issue['Rule_ID']}")
     return existing_issue
 
 

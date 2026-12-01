@@ -2,5 +2,13 @@
     "restrict_communications_deescalation": {
         "module": "Exportable_Response_agent.Response_Function_Loader.Deescalation_Actions.Restrict_Communications_Descalation",
         "function": "undo_restrict_ingress_egress_baseline"
+    },
+    "undo_isolate_deployment": {
+        "module": "Exportable_Response_agent.Response_Function_Loader.Deescalation_Actions.Undo_Isolate_Deployment",
+        "function": "undo_isolate_deployment"
+    },
+    "undo_scale_down_deployment": {
+        "module": "Exportable_Response_agent.Response_Function_Loader.Deescalation_Actions.Undo_Scale_Down_Deployment",
+        "function": "undo_scale_down_deployment"
     }
 }

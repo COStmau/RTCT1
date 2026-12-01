@@ -28,7 +28,7 @@
       "action": "isolate_deployment",
       "parameters": {},
 
-      "validation": "dummy_validation",
+      "validation": "validate_deployment_isolation",
       "validation_parameters": {},
       "verification_delay_seconds": 0,
 
@@ -48,7 +48,7 @@
     "action": "scale_down_deployment",
 
     "parameters": {},
-    "validation": "dummy_validation",
+    "validation": "validate_deployment_scaled_down",
     "validation_parameters": {},
     "verification_delay_seconds": 0,
 
@@ -66,7 +66,7 @@
     "name": "Delete Deployment",
     "action": "delete_target_deployment",
     "parameters": {},
-    "validation": "dummy_validation",
+    "validation": "validate_deployment_uid_deleted",
     "validation_parameters": {},
     "verification_delay_seconds": 0,
 

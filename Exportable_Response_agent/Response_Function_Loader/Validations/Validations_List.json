@@ -13,6 +13,21 @@
         "module": "Exportable_Response_agent.Response_Function_Loader.Validations.Pod_Deleted_Check",
         "function": "validate_pod_uid_deleted",
         "Description": "validates pod uid is deleted"
+    },
+    "validate_deployment_uid_deleted": {
+        "module": "Exportable_Response_agent.Response_Function_Loader.Validations.Deployment_Deleted_Check",
+        "function": "validate_deployment_uid_deleted",
+        "Description": "Validates that the original deployment UID no longer exists"
+    },
+    "validate_deployment_scaled_down": {
+    "module": "Exportable_Response_agent.Response_Function_Loader.Validations.Deployment_Scale_Down_Validation",
+    "function": "validate_deployment_scaled_down",
+    "Description": "Validates that a Deployment has reached its target replica count"
+    },
+        "validate_deployment_isolation": {
+        "module": "Exportable_Response_agent.Response_Function_Loader.Validations.Validate_Deployment_Isolation",
+        "function": "validate_deployment_isolation",
+        "Description": "Validates the Deployment isolation NetworkPolicy"
     }
     
 }

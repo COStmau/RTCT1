@@ -1,6 +1,8 @@
 
 #result, error, updated_issue = execute_validate_escalate_descalate(issue, Actions, Validations, Escalations, Descalations)
 import traceback
+from Exportable_Response_agent.Logging_Config import response_logger
+
 
 def execute_validate_escalate_descalate(
     issue, Actions, Validations, Escalations, Deescalation_Actions, Deescalation_Checks,
@@ -14,12 +16,15 @@ def execute_validate_escalate_descalate(
 
     #Execute the current tier if it has not been executed yet
     if issue["Execution_Status"] not in ("Completed", "Failed"):
-        result, error = execute_tier(issue, current_time, Actions, step, API)
+        result, error = execute_tier(
+        issue, current_time, Actions, step, API
+    )
 
-        if error is not None:
-            return result, error, issue
-
+    if result is not None:
         issue["Execution_Result"][str(issue["Current_Step"])] = result
+
+    if error is not None:
+        return result, error, issue
 
     #Validate the current tier if it has not been validated yet
     if (issue["Validation_Status"] not in ("Completed", "Failed")
@@ -74,7 +79,7 @@ def execute_tier(issue, Time, Actions,tier, API):
 
         # Retrieve action and parameters for action from rule
         action_name = tier["action"]
-        print("Executing action:",action_name)
+        response_logger.info(f"Executing action {action_name} | issue ID: {issue['Issue_ID']}")
         parameters = tier.get("parameters", {})
 
         # Check if action exists
@@ -122,7 +127,7 @@ def validate_tier(issue, Time, Validations, tier, API):
         # Retrieve validation function and parameters
         validation_name = tier["validation"]
         parameters = tier.get("validation_parameters", {})
-        print("Validating with ", validation_name)
+        response_logger.info(f"Validating with {validation_name} | issue ID: {issue['Issue_ID']}")
         # Check if validation exists
         if validation_name not in Validations:
             return None, f"Unknown validation: {validation_name}"
@@ -176,6 +181,7 @@ def escalate_tier(issue, Time, Escalations, tier, API):
             return None, f"Unknown escalation: {escalation_name}"
 
         # Execute escalation function
+        
         result, error = Escalations[escalation_name](
             issue, Time, parameters, API
         )
@@ -186,6 +192,7 @@ def escalate_tier(issue, Time, Escalations, tier, API):
 
         # Only update issue if escalation succeeds
         if result is True:
+            response_logger.warning(f"Escalating issue: {issue['Issue_ID']} | Escalation with: {escalation_name}")
             issue["Current_Step"] += 1
             issue["Execution_Status"] = "Unexecuted"
             issue["Validation_Status"] = "Unexecuted"
@@ -245,6 +252,8 @@ def deescalate_check(issue, Time, Deescalation_Checks, tier, rule, API):
         ):
             return None, f"Invalid deescalation check result: {result}"
 
+        if result[0] is True:
+            response_logger.warning(f"Deescalating issue: {issue['Issue_ID']} | Deescalation with: {check_name} | Rollback steps: {result[1]} | Retire issue: {result[2]}")
         return result, None
 
     # Catch missing fields
@@ -254,9 +263,6 @@ def deescalate_check(issue, Time, Deescalation_Checks, tier, rule, API):
     # Catch all other errors
     except Exception as e:
         return None, str(e)
-
-
-    
 
 
 def deescalate_tier(issue, Time, Deescalation_Actions, rule,
@@ -337,6 +343,8 @@ def deescalate_tier(issue, Time, Deescalation_Actions, rule,
                 step_result = history[str(step)]
 
                 # Execute undo function
+
+                response_logger.info(f"Executing deescalation action {action_name} | issue ID: {issue['Issue_ID']} | Tier: {step}")
                 result, error = Deescalation_Actions[action_name](
                     issue, step_result, Time, parameters, API
                 )
